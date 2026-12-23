@@ -24,8 +24,11 @@ public struct QuestionMatcher: Sendable {
             self.same = same
             self.close = close
         }
-        public static let embedding = Limits(same: 0.80, close: 0.68)
-        public static let words = Limits(same: 0.60, close: 0.34)
+        /// Measured with BGE Small on 36 question pairs: unrelated pairs scored up to 0.56, but reworded
+        /// and merely related questions overlap from 0.58 to 0.85. So only near-identical ones count as
+        /// the same, and the rest are offered as close matches.
+        public static let embedding = Limits(same: 0.86, close: 0.57)
+        public static let words = Limits(same: 0.75, close: 0.34)
     }
 
     public let entries: [BankEntry]

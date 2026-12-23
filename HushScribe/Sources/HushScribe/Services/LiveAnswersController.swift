@@ -14,9 +14,9 @@ final class LiveAnswersController {
             /// The person may still be speaking.
             case listening
             case found
-            /// Only a loosely related question was found.
+            /// A related question was found. This one is stored too, unless the user says it is the same.
             case close
-            /// Not in the bank. It will be stored when the call ends.
+            /// Nothing like it is in the bank. It will be stored when the call ends.
             case new
             case discarded
             /// Already asked earlier in this call.
@@ -45,7 +45,7 @@ final class LiveAnswersController {
     /// Longer than the interval at which the transcriber cuts continuous speech (about 6 seconds).
     private static let pauseMidSpeech: Duration = .seconds(9)
     private static let maxSaidWords = 300
-    private static let maxPassages = 1500
+    private nonisolated static let maxPassages = 1500
 
     private struct Library: Sendable {
         var matcher = QuestionMatcher(entries: [])
@@ -63,6 +63,8 @@ final class LiveAnswersController {
     private var lookups: [UUID: Task<Void, Never>] = [:]
     private var drafts: [UUID: Task<Void, Never>] = [:]
     private var lastDraft: Task<Void, Never>?
+    /// Set from the end of a call until its new questions are stored.
+    private var unstoredCall: UUID?
 
     private init() {}
 
@@ -70,6 +72,8 @@ final class LiveAnswersController {
 
     func start(settings: AppSettings) {
         guard !isActive else { return }
+        // The last call may still be waiting for a draft. Store it now, before its cards are replaced.
+        storeFinishedCall()
         isActive = true
         cards = []
         lastError = nil
@@ -105,18 +109,21 @@ final class LiveAnswersController {
         ingest(utterances)
         settle()
         isActive = false
-        guard let folder else { return }
-        let ids = cards.map(\.id)
-        let lookups = self.lookups
+        let call = UUID()
+        unstoredCall = call
+        let pending = cards.flatMap { [lookups[$0.id], drafts[$0.id]] }.compactMap { $0 }
         Task {
-            for id in ids {
-                await lookups[id]?.value
-                await drafts[id]?.value
-            }
-            // A new call may have replaced the cards while a draft was being written.
-            let new = cards.filter { ids.contains($0.id) && $0.state == .new }
-            store(new, in: folder)
+            for task in pending { await task.value }
+            // Deciding that a question is new can start one more draft.
+            for draft in drafts.values { await draft.value }
+            if unstoredCall == call { storeFinishedCall() }
         }
+    }
+
+    private func storeFinishedCall() {
+        guard unstoredCall != nil, let folder else { return }
+        unstoredCall = nil
+        store(cards.filter { $0.state == .new || $0.state == .close || $0.state == .listening }, in: folder)
     }
 
     func discard(_ id: UUID) {
@@ -125,10 +132,11 @@ final class LiveAnswersController {
         drafts[id]?.cancel()
     }
 
-    /// Stores a question that only had a loose match.
-    func keepAsNew(_ id: UUID) {
+    /// The closest stored question is the same one, so there is nothing to store.
+    func markSame(_ id: UUID) {
         guard isActive, card(id)?.state == .close else { return }
-        markNew(id)
+        update(id) { $0.state = .found }
+        drafts[id]?.cancel()
     }
 
     private func store(_ new: [Card], in folder: QuestionBankFolder) {
@@ -140,7 +148,8 @@ final class LiveAnswersController {
             for card in new {
                 try folder.append(NewQuestion(
                     question: card.question, suggestedDraft: card.suggestedDraft,
-                    saidOnCall: card.saidOnCall, askedAt: card.askedAt))
+                    saidOnCall: card.saidOnCall, askedAt: card.askedAt,
+                    related: card.matches.first?.entry.question))
             }
             status = "Stored \(new.count) new question\(new.count == 1 ? "" : "s") in \(QuestionBankFolder.newQuestionsFilename)"
         } catch {
@@ -281,11 +290,11 @@ final class LiveAnswersController {
 
     private func decide(_ id: UUID) async {
         guard let card = card(id), card.state == .listening else { return }
-        if let best = card.matches.first {
-            update(id) { $0.state = best.confidence == .same ? .found : .close }
+        if card.matches.first?.confidence == .same {
+            update(id) { $0.state = .found }
             return
         }
-        let earlier = cards.filter { $0.state == .new && $0.id != id }
+        let earlier = cards.filter { ($0.state == .new || $0.state == .close) && $0.id != id }
         let earlierEntries = earlier.map {
             BankEntry(question: $0.question, answer: "", kind: .none, status: nil, file: URL(fileURLWithPath: "/"))
         }
@@ -295,12 +304,12 @@ final class LiveAnswersController {
         if sameCall.first?.confidence == .same {
             update(id) { $0.state = .repeated }
         } else {
-            markNew(id)
+            update(id) { $0.state = card.matches.isEmpty ? .new : .close }
+            draftAnswer(id)
         }
     }
 
-    private func markNew(_ id: UUID) {
-        update(id) { $0.state = .new }
+    private func draftAnswer(_ id: UUID) {
         guard !model.isBuiltIn, LLMSummaryEngine.shared.isModelDownloaded(model) else { return }
         update(id) { $0.isDrafting = true }
         let previous = lastDraft

@@ -91,7 +91,8 @@ private func temporaryFolder() -> URL {
             saidOnCall: nil, askedAt: .now))
         let before = try String(contentsOf: folder.newQuestionsFile, encoding: .utf8)
         try folder.append(NewQuestion(
-            question: "Why us?", suggestedDraft: "Draft.", saidOnCall: "Because of the team.", askedAt: .now))
+            question: "Why us?", suggestedDraft: "Draft.", saidOnCall: "Because of the team.", askedAt: .now,
+            related: "Why this company?"))
         try folder.append(NewQuestion(question: "Any hobbies?", suggestedDraft: nil, saidOnCall: nil, askedAt: .now))
 
         let after = try String(contentsOf: folder.newQuestionsFile, encoding: .utf8)
@@ -100,6 +101,7 @@ private func temporaryFolder() -> URL {
         #expect(entries.map(\.question) == ["What is your biggest failure?", "Why us?", "Any hobbies?"])
         #expect(entries.map(\.kind) == [.suggested, .saidOnCall, .none])
         #expect(entries.allSatisfy { $0.status == "draft" })
+        #expect(after.contains("- related: Why this company?"))
         #expect(entries[1].answer == "Because of the team.")
     }
 
@@ -194,6 +196,13 @@ private func temporaryFolder() -> URL {
         #expect(found.map(\.entry) == [entries[2], entries[3]])
         #expect(matcher.matches(for: "zzz", vector: [0, 0.72, 0.69]).first?.confidence == .same)
         #expect(matcher.matches(for: "zzz", vector: [-1, 0, 0]).isEmpty)
+    }
+
+    @Test func relatedQuestionsAreNotTreatedAsTheSame() {
+        // 0.85 is what BGE Small gives "How do you test your code?" and "How do you review other people's code?".
+        let matcher = QuestionMatcher(entries: [entry("How do you review other people's code?")], vectors: [[1, 0]])
+        let found = matcher.matches(for: "How do you test your code?", vector: [0.85, 0.5268])
+        #expect(found.first?.confidence == .close)
     }
 
     @Test func fallsBackWhenVectorsDoNotLineUp() {

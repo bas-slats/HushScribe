@@ -122,7 +122,7 @@ private struct LiveAnswerCard: View {
             if !isMuted {
                 if let best = card.matches.first {
                     if best.entry.question != card.question {
-                        Text("Stored as: \(best.entry.question)")
+                        Text("\(best.confidence == .same ? "Stored as" : "Closest stored question"): \(best.entry.question)")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -194,7 +194,7 @@ private struct LiveAnswerCard: View {
                     .font(.system(size: 11))
                     .buttonStyle(.link)
             } else if card.state == .close {
-                Button("Different question, store it") { LiveAnswersController.shared.keepAsNew(card.id) }
+                Button("Same question, don't store") { LiveAnswersController.shared.markSame(card.id) }
                     .font(.system(size: 11))
                     .buttonStyle(.link)
             }
@@ -232,7 +232,7 @@ struct LiveAnswersSettingsTab: View {
             Section {
                 Toggle("Show stored answers during Call Capture", isOn: $settings.liveAnswersEnabled)
                     .font(.system(size: 12))
-                caption("Looks up each question the other side asks. A question that is not in your bank is added to \(QuestionBankFolder.newQuestionsFilename) when the call ends.")
+                caption("Looks up each question the other side asks. A question without a clear match is added to \(QuestionBankFolder.newQuestionsFilename) when the call ends.")
             }
 
             Section("Question Bank") {
@@ -244,7 +244,7 @@ struct LiveAnswersSettingsTab: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("BGE Small").font(.system(size: 12, weight: .medium))
-                        caption("Matches questions by meaning. Without it, only shared words count. English only.")
+                        caption("Finds related questions by meaning. Without it, only shared words count. English only.")
                     }
                     Spacer()
                     if embedder.isDownloading {

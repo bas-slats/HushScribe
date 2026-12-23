@@ -153,7 +153,7 @@ public enum QuestionBankParser {
     }
 
     private static let metadataKeys: Set<String> = [
-        "tags", "roles", "status", "last_reviewed", "asked_at", "story",
+        "tags", "roles", "status", "last_reviewed", "asked_at", "story", "related",
     ]
 
     private static func metadata(_ line: String) -> (key: String, value: String)? {
@@ -206,12 +206,17 @@ public struct NewQuestion: Sendable {
     public var suggestedDraft: String?
     public var saidOnCall: String?
     public var askedAt: Date
+    /// The closest question already stored, which may turn out to be the same one.
+    public var related: String?
 
-    public init(question: String, suggestedDraft: String?, saidOnCall: String?, askedAt: Date) {
+    public init(
+        question: String, suggestedDraft: String?, saidOnCall: String?, askedAt: Date, related: String? = nil
+    ) {
         self.question = question
         self.suggestedDraft = suggestedDraft
         self.saidOnCall = saidOnCall
         self.askedAt = askedAt
+        self.related = related
     }
 
     /// The Markdown stored for this question. `**Answer:**` stays empty until the user fills it in.
@@ -220,7 +225,8 @@ public struct NewQuestion: Sendable {
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd"
         var parts = [
-            "### Q: \(Self.oneLine(question))\n- tags: #from-call\n- status: draft\n- asked_at: call \(format.string(from: askedAt))",
+            "### Q: \(Self.oneLine(question))\n- tags: #from-call\n- status: draft\n- asked_at: call \(format.string(from: askedAt))"
+                + (related.map { "\n- related: \(Self.oneLine($0))" } ?? ""),
             "**Answer:**",
         ]
         if let suggestedDraft, !suggestedDraft.isEmpty {
