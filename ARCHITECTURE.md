@@ -18,7 +18,6 @@
 3. **Diarize** splits system audio into individual speakers after the session ends.
 4. **Write** drops structured `.md` with YAML frontmatter into your vault folder.
 5. **Summarise** (optional) — open any transcript in the Transcript Viewer and generate Highlights + To-Dos on-device via Qwen3, Gemma 3, or Apple NL.
-
 6. **Live Answers** (optional) — during Call Capture, `LiveAnswersController` looks up the other side's questions in a folder of Markdown notes and shows the stored answer.
 
 ## Source Tree
