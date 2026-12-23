@@ -1,3 +1,4 @@
+import AnswerBank
 import Foundation
 import Hub
 import MLXLLM
@@ -68,8 +69,8 @@ private struct BridgedTokenizer: MLXLMCommon.Tokenizer {
     }
 }
 
-private let sharedDownloader: any Downloader = HubApiDownloader()
-private let sharedTokenizerLoader: any TokenizerLoader = AutoTokenizerLoader()
+let sharedDownloader: any Downloader = HubApiDownloader()
+let sharedTokenizerLoader: any TokenizerLoader = AutoTokenizerLoader()
 
 // MARK: - Engine
 
@@ -162,6 +163,21 @@ final class LLMSummaryEngine {
         let thinking = Self.extractThinking(raw)
         let summary = Self.stripThinking(raw)
         return (summary: summary, thinking: thinking)
+    }
+
+    /// Suggests an answer using only the given notes. Returns `nil` if the notes do not cover the question.
+    func draftAnswer(question: String, passages: [NotePassage], model: SummaryModel) async throws -> String? {
+        guard !passages.isEmpty else { return nil }
+        try await loadContainer(for: model)
+        guard let cached = loadedContainer, cached.model == model else { throw LLMError.modelNotLoaded }
+        let session = ChatSession(
+            cached.container,
+            instructions: DraftPrompt.system,
+            generateParameters: GenerateParameters(maxTokens: 400, temperature: 0.2),
+            additionalContext: ["enable_thinking": false]
+        )
+        let reply = try await session.respond(to: DraftPrompt.user(question: question, passages: passages))
+        return DraftPrompt.answer(from: Self.stripThinking(reply))
     }
 
     /// Load (or re-use) a model container for the given model. Downloads if not cached locally.

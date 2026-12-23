@@ -10,7 +10,8 @@ final class StreamingTranscriber: @unchecked Sendable {
     private let audioSource: AudioSource
     private let onSpeechStart: (@Sendable () -> Void)?
     private let onPartial: @Sendable (String) -> Void
-    private let onFinal: @Sendable (String) -> Void
+    /// The text, and whether it was cut while the person was still speaking.
+    private let onFinal: @Sendable (String, Bool) -> Void
     private let log = Logger(subsystem: "com.drcursor.hushscribe", category: "StreamingTranscriber")
 
     /// Resampler from source format to 16kHz mono Float32.
@@ -29,7 +30,7 @@ final class StreamingTranscriber: @unchecked Sendable {
         audioSource: AudioSource = .microphone,
         onSpeechStart: (@Sendable () -> Void)? = nil,
         onPartial: @escaping @Sendable (String) -> Void,
-        onFinal: @escaping @Sendable (String) -> Void
+        onFinal: @escaping @Sendable (String, Bool) -> Void
     ) {
         self.asrBackend = asrBackend
         self.vadManager = vadManager
@@ -125,7 +126,7 @@ final class StreamingTranscriber: @unchecked Sendable {
                         if speechSamples.count >= Self.flushInterval {
                             let segment = speechSamples
                             speechSamples.removeAll(keepingCapacity: true)
-                            if await !transcribeSegment(segment) {
+                            if await !transcribeSegment(segment, midSpeech: true) {
                                 consecutiveErrors += 1
                                 if consecutiveErrors > 10 { break outerLoop }
                             } else {
@@ -149,13 +150,13 @@ final class StreamingTranscriber: @unchecked Sendable {
     }
 
     /// Returns `true` on success, `false` on ASR error.
-    private func transcribeSegment(_ samples: [Float]) async -> Bool {
+    private func transcribeSegment(_ samples: [Float], midSpeech: Bool = false) async -> Bool {
         do {
             let text = try await asrBackend.transcribe(samples, source: audioSource, onPartial: onPartial)
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return true }
             log.info("[\(self.speaker.rawValue)] transcribed: \(trimmed.prefix(80))")
-            onFinal(trimmed)
+            onFinal(trimmed, midSpeech)
             return true
         } catch {
             log.error("ASR error: \(error.localizedDescription)")

@@ -294,6 +294,9 @@ struct ContentView: View {
                     NotificationCenter.default.post(name: .hushscribeClosePopover, object: nil)
                 }
             }
+            toolbarButton(icon: "text.bubble", label: "Answers") {
+                LiveAnswersPanel.show(settings: settings)
+            }
             toolbarButton(icon: "gear", label: "Settings") {
                 settings.preferredSettingsTab = 0
                 if let openSettingsOverride {
@@ -351,7 +354,7 @@ struct ContentView: View {
                     .minimumScaleFactor(0.75)
             }
             .foregroundStyle(Color.fg2)
-            .frame(width: 72, height: 38)
+            .frame(width: 64, height: 38)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -615,6 +618,10 @@ struct ContentView: View {
             recordingState.isRecording = true
             recordingState.isPaused = false
             if type == .callCapture {
+                if settings.liveAnswersEnabled {
+                    LiveAnswersController.shared.start(settings: settings)
+                    LiveAnswersPanel.show(settings: settings)
+                }
                 await transcriptionEngine.start(
                     locale: settings.locale,
                     inputDeviceID: settings.inputDeviceID,
@@ -688,6 +695,7 @@ struct ContentView: View {
 
         Task {
             await transcriptionEngine.stop()
+            if wasCallCapture { LiveAnswersController.shared.finish(transcriptStore.utterances) }
             await sessionStore.endSession()
             await transcriptLogger.endSession()
 
@@ -756,6 +764,7 @@ struct ContentView: View {
         guard let last = transcriptStore.utterances.last else { return }
 
         silenceSeconds = 0
+        LiveAnswersController.shared.ingest(transcriptStore.utterances)
 
         let speakerName = last.speaker == .you ? "You" : "Them"
         Task {

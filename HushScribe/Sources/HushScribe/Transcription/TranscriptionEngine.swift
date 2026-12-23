@@ -425,10 +425,10 @@ final class TranscriptionEngine {
             onPartial: { text in
                 Task { @MainActor in store.volatileYouText = text }
             },
-            onFinal: { [weak self] text in
+            onFinal: { [weak self] text, midSpeech in
                 Task { @MainActor in
                     store.volatileYouText = ""
-                    store.append(Utterance(text: text, speaker: .you))
+                    store.append(Utterance(text: text, speaker: .you, continues: midSpeech))
                     self?.isSpeechDetected = false
                 }
             }
@@ -456,10 +456,10 @@ final class TranscriptionEngine {
                 onPartial: { text in
                     Task { @MainActor in store.volatileThemText = text }
                 },
-                onFinal: { [weak self] text in
+                onFinal: { [weak self] text, midSpeech in
                     Task { @MainActor in
                         store.volatileThemText = ""
-                        store.append(Utterance(text: text, speaker: .them))
+                        store.append(Utterance(text: text, speaker: .them, continues: midSpeech))
                         self?.isSpeechDetected = false
                     }
                 }
@@ -536,10 +536,10 @@ final class TranscriptionEngine {
             audioSource: .microphone,
             onSpeechStart: { [weak self] in Task { @MainActor in self?.isSpeechDetected = true } },
             onPartial: { text in Task { @MainActor in store.volatileYouText = text } },
-            onFinal: { [weak self] text in
+            onFinal: { [weak self] text, midSpeech in
                 Task { @MainActor in
                     store.volatileYouText = ""
-                    store.append(Utterance(text: text, speaker: .you))
+                    store.append(Utterance(text: text, speaker: .you, continues: midSpeech))
                     self?.isSpeechDetected = false
                 }
             }
@@ -596,10 +596,10 @@ final class TranscriptionEngine {
             audioSource: .microphone,
             onSpeechStart: { [weak self] in Task { @MainActor in self?.isSpeechDetected = true } },
             onPartial: { text in Task { @MainActor in store.volatileYouText = text } },
-            onFinal: { [weak self] text in
+            onFinal: { [weak self] text, midSpeech in
                 Task { @MainActor in
                     store.volatileYouText = ""
-                    store.append(Utterance(text: text, speaker: .you))
+                    store.append(Utterance(text: text, speaker: .you, continues: midSpeech))
                     self?.isSpeechDetected = false
                 }
             }
@@ -637,10 +637,10 @@ final class TranscriptionEngine {
                 audioSource: .system,
                 onSpeechStart: { [weak self] in Task { @MainActor in self?.isSpeechDetected = true } },
                 onPartial: { text in Task { @MainActor in store.volatileThemText = text } },
-                onFinal: { [weak self] text in
+                onFinal: { [weak self] text, midSpeech in
                     Task { @MainActor in
                         store.volatileThemText = ""
-                        store.append(Utterance(text: text, speaker: .them))
+                        store.append(Utterance(text: text, speaker: .them, continues: midSpeech))
                         self?.isSpeechDetected = false
                     }
                 }
@@ -875,12 +875,12 @@ final class TranscriptionEngine {
             onPartial: { text in
                 Task { @MainActor in store.volatileYouText = text }
             },
-            onFinal: { [weak self] text in
+            onFinal: { [weak self] text, midSpeech in
                 // Use file-relative offset so diarization timestamps align correctly.
                 let utteranceDate = sessionStart.addingTimeInterval(offsetTracker.seconds)
                 Task { @MainActor in
                     store.volatileYouText = ""
-                    store.append(Utterance(text: text, speaker: .you, timestamp: utteranceDate))
+                    store.append(Utterance(text: text, speaker: .you, timestamp: utteranceDate, continues: midSpeech))
                     self?.isSpeechDetected = false
                 }
             }

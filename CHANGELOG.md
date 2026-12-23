@@ -2,6 +2,10 @@
 
 > **Fork note:** HushScribe is a fork of [Tome](https://github.com/Gremble-io/Tome) by [Gremble-io](https://github.com/Gremble-io). Changes merged from the upstream Tome repository are marked with `[upstream]` in this changelog.
 
+## [Unreleased]
+
+- **Live Answers.** Questions asked by the other side during Call Capture are matched against a folder of Markdown questions and answers, and the stored answer is shown in a floating window. New questions are added to `New From Calls.md` when the call ends, with what was said and an optional AI draft marked as not reviewed. Matching by meaning uses BGE Small (~130 MB, downloaded in Settings → Answers) and falls back to shared words without it. Off by default.
+
 ## [3.5.0] — 2026-04-23
 
 - **Transcript Viewer redesign.** The viewer now has a collapsible **Browse** sidebar (resizable by dragging the divider) for navigating saved transcripts. Transcripts with a saved summary show a sparkle badge. The toolbar has a single row: Browse toggle, Export, model picker, and Generate Summary.

@@ -19,6 +19,8 @@
 4. **Write** drops structured `.md` with YAML frontmatter into your vault folder.
 5. **Summarise** (optional) — open any transcript in the Transcript Viewer and generate Highlights + To-Dos on-device via Qwen3, Gemma 3, or Apple NL.
 
+6. **Live Answers** (optional) — during Call Capture, `LiveAnswersController` looks up the other side's questions in a folder of Markdown notes and shows the stored answer.
+
 ## Source Tree
 
 ```
@@ -34,7 +36,9 @@ HushScribe/Sources/HushScribe/
 │   ├── SummaryModel.swift              # LLM model list and HuggingFace IDs
 │   └── TranscriptStore.swift           # Observable live transcript state
 ├── Services/
+│   ├── EmbeddingEngine.swift           # On-device text embeddings for question matching
 │   ├── LLMSummaryEngine.swift          # MLX-based on-device LLM inference
+│   ├── LiveAnswersController.swift     # Question lookup during a call, storing new ones after
 │   ├── MeetingMonitor.swift            # Auto-detect meeting apps + mic activity
 │   └── SummaryService.swift            # Apple NL extractive summarisation
 ├── Settings/
@@ -51,6 +55,7 @@ HushScribe/Sources/HushScribe/
 └── Views/
     ├── ContentView.swift               # Main window (record controls + live transcript)
     ├── ControlBar.swift                # Record / pause / stop bar
+    ├── LiveAnswersView.swift           # Floating answers window and its settings tab
     ├── OnboardingView.swift            # First-launch wizard
     ├── SettingsView.swift              # Settings window (tabbed)
     ├── SpeakerNamingView.swift         # Post-session speaker name assignment
@@ -58,6 +63,8 @@ HushScribe/Sources/HushScribe/
     ├── TranscriptView.swift            # Live transcript bubbles
     └── WaveformView.swift              # Dual VU meters
 ```
+
+`HushScribe/Sources/AnswerBank/` is a separate Foundation-only target with the question detection, matching and bank file format. Run its tests with `swift test` inside `HushScribe/`.
 
 ## Key Data Flow
 

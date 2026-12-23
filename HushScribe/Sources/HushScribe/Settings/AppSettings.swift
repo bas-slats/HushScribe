@@ -138,6 +138,23 @@ final class AppSettings {
         }
     }
 
+    /// When true, questions heard during Call Capture are looked up in the question bank.
+    var liveAnswersEnabled: Bool {
+        didSet { UserDefaults.standard.set(liveAnswersEnabled, forKey: "liveAnswersEnabled") }
+    }
+
+    /// Folder of Markdown notes holding stored questions and answers.
+    var questionBankPath: String {
+        didSet { UserDefaults.standard.set(questionBankPath, forKey: "questionBankPath") }
+    }
+
+    /// File or folder (resume, notes) used to suggest answers to new questions. Empty means none.
+    var backgroundNotesPath: String {
+        didSet { UserDefaults.standard.set(backgroundNotesPath, forKey: "backgroundNotesPath") }
+    }
+
+    static let defaultQuestionBankPath = NSString("~/Documents/HushScribe/Question Bank").expandingTildeInPath
+
     /// Which prompt is selected for summarisation. Not persisted (resets to default on launch).
     var selectedSummaryPrompt: SummaryPromptSelection = .default
 
@@ -212,6 +229,9 @@ final class AppSettings {
                 CustomSummaryPrompt(name: "", body: ""),
             ]
         }
+        self.liveAnswersEnabled = defaults.bool(forKey: "liveAnswersEnabled")
+        self.questionBankPath = defaults.string(forKey: "questionBankPath") ?? Self.defaultQuestionBankPath
+        self.backgroundNotesPath = defaults.string(forKey: "backgroundNotesPath") ?? ""
         let storedThreshold = defaults.double(forKey: "sysVadThreshold")
         self.sysVadThreshold = storedThreshold > 0 ? storedThreshold : 0.92
         self.autoMeetingDetect = defaults.bool(forKey: "autoMeetingDetect")
@@ -248,6 +268,9 @@ final class AppSettings {
             CustomSummaryPrompt(name: "", body: ""),
             CustomSummaryPrompt(name: "", body: ""),
         ]
+        liveAnswersEnabled = false
+        questionBankPath = Self.defaultQuestionBankPath
+        backgroundNotesPath = ""
         sysVadThreshold = 0.92
         autoMeetingDetect = false
         meetingDetectDelaySecs = 3

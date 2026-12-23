@@ -265,6 +265,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(makeItem("Transcript Viewer…", action: #selector(openTranscriptViewer)))
+        menu.addItem(makeItem("Live Answers…", action: #selector(openLiveAnswers)))
         menu.addItem(.separator())
 
         let settingsItem = makeItem("Settings...", action: #selector(openSettingsMenu))
@@ -325,6 +326,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func openTranscriptViewer() {
         NotificationCenter.default.post(name: .hushscribeOpenSummarize, object: nil)
+    }
+
+    @objc private func openLiveAnswers() {
+        guard let settings else { return }
+        LiveAnswersPanel.show(settings: settings)
     }
 
     @objc private func openSettingsMenu() {

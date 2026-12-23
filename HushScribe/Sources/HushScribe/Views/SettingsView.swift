@@ -24,6 +24,9 @@ struct SettingsView: View {
             OutputSettingsTab(settings: settings)
                 .tabItem { Label("Output", systemImage: "folder") }
                 .tag(4)
+            LiveAnswersSettingsTab(settings: settings)
+                .tabItem { Label("Answers", systemImage: "text.bubble") }
+                .tag(7)
             PrivacySettingsTab(settings: settings)
                 .tabItem { Label("Privacy", systemImage: "lock.shield") }
                 .tag(5)

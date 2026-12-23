@@ -10,12 +10,15 @@ struct Utterance: Identifiable, Codable, Sendable {
     let text: String
     let speaker: Speaker
     let timestamp: Date
+    /// True if the text was cut while the person was still speaking.
+    let continues: Bool
 
-    init(text: String, speaker: Speaker, timestamp: Date = .now) {
+    init(text: String, speaker: Speaker, timestamp: Date = .now, continues: Bool = false) {
         self.id = UUID()
         self.text = text
         self.speaker = speaker
         self.timestamp = timestamp
+        self.continues = continues
     }
 }
 
